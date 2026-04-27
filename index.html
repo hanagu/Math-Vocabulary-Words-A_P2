@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Math Application Quiz: Numbers, Operations & Fractions</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body { font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc; color: #0f172a; }
+    
+    /* Input styling */
+    .blank-input {
+      border: none;
+      border-bottom: 3px solid #94a3b8;
+      background-color: #f1f5f9;
+      outline: none;
+      text-align: center;
+      font-weight: 800;
+      color: #0f172a;
+      padding: 4px 12px;
+      margin: 0 6px;
+      min-width: 140px;
+      width: auto;
+      border-radius: 6px 6px 0 0;
+      transition: all 0.3s;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.25rem;
+      text-transform: lowercase;
+    }
+    .blank-input:focus {
+      border-bottom-color: #3b82f6;
+      background-color: #e0f2fe;
+    }
+    .blank-input:disabled {
+      background-color: transparent;
+    }
+    .blank-input.correct {
+      border-bottom-color: #16a34a;
+      color: #166534;
+      background-color: #dcfce7;
+    }
+    .blank-input.incorrect {
+      border-bottom-color: #dc2626;
+      color: #991b1b;
+      background-color: #fee2e2;
+      text-decoration: line-through;
+    }
+
+    .math-font { font-family: 'Courier New', Courier, monospace; font-weight: 900; letter-spacing: 1px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Universal CSS Watermark -->
+  <div style="position: fixed; top: 16px; right: 20px; color: rgba(251, 146, 60, 0.6); font-weight: 900; font-size: 1.1rem; text-align: right; line-height: 1.3; letter-spacing: 0.05em; pointer-events: none; user-select: none; z-index: 9999;">
+    ELL Class<br>with Ms. Hana
+  </div>
+
+  <div id="root" class="flex-grow flex flex-col"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // --- SVG Visual Aid Component (List 1 Specific) ---
+    const VisualAid = ({ type }) => {
+      const renderGraphic = () => {
+        switch(type) {
+          case 'number_line': return <svg viewBox="0 0 100 40" className="w-48 h-20 mx-auto drop-shadow-md"><line x1="5" y1="20" x2="95" y2="20" stroke="#1e3a8a" strokeWidth="4"/><polygon points="95,15 100,20 95,25" fill="#1e3a8a"/><polygon points="5,15 0,20 5,25" fill="#1e3a8a"/>{[20, 50, 80].map(x => <line key={x} x1={x} y1="15" x2={x} y2="25" stroke="#1e3a8a" strokeWidth="3" />)}</svg>;
+          case 'line_plot': return <svg viewBox="0 0 100 60" className="w-48 h-24 mx-auto drop-shadow-md"><line x1="10" y1="50" x2="90" y2="50" stroke="#1e3a8a" strokeWidth="4"/>{[30, 50, 70].map(x => <line key={x} x1={x} y1="45" x2={x} y2="55" stroke="#1e3a8a" strokeWidth="3" />)}<text x="30" y="40" fontSize="14" textAnchor="middle" fill="#ef4444" fontWeight="bold">X</text><text x="50" y="40" fontSize="14" textAnchor="middle" fill="#ef4444" fontWeight="bold">X</text><text x="50" y="25" fontSize="14" textAnchor="middle" fill="#ef4444" fontWeight="bold">X</text></svg>;
+          case 'fraction_pie': return <svg viewBox="0 0 100 100" className="w-32 h-32 mx-auto drop-shadow-md"><circle cx="50" cy="50" r="40" fill="#3b82f6" stroke="#1e3a8a" strokeWidth="4"/><path d="M 50 50 L 50 10 A 40 40 0 0 1 90 50 Z" fill="#e0f2fe" stroke="#1e3a8a" strokeWidth="4"/><line x1="10" y1="50" x2="90" y2="50" stroke="#1e3a8a" strokeWidth="4"/><line x1="50" y1="10" x2="50" y2="90" stroke="#1e3a8a" strokeWidth="4"/></svg>;
+          case 'table_graphic': return <svg viewBox="0 0 100 80" className="w-40 h-32 mx-auto drop-shadow-md"><rect x="10" y="10" width="80" height="60" fill="#e0f2fe" stroke="#1e3a8a" strokeWidth="4"/><line x1="10" y1="30" x2="90" y2="30" stroke="#1e3a8a" strokeWidth="4"/><line x1="10" y1="50" x2="90" y2="50" stroke="#1e3a8a" strokeWidth="4"/><line x1="50" y1="10" x2="50" y2="70" stroke="#1e3a8a" strokeWidth="4"/></svg>;
+          case 'long_division': return <svg viewBox="0 0 100 80" className="w-32 h-32 mx-auto drop-shadow-md"><path d="M 40 20 L 40 60" stroke="#1e3a8a" strokeWidth="4" fill="none"/><path d="M 40 20 L 80 20" stroke="#1e3a8a" strokeWidth="4" fill="none"/><text x="25" y="45" fontSize="24" fontWeight="bold" fill="#1e3a8a">3</text><text x="55" y="45" fontSize="24" fontWeight="bold" fill="#1e3a8a">12</text></svg>;
+          default: return null;
+        }
+      };
+
+      return <div className="my-6">{renderGraphic()}</div>;
+    };
+
+    // --- LIST 1 EXCLUSIVE QUIZ DATA (115 Questions, NO GEOMETRY OVERLAP) ---
+    const rawQuizData = [
+      // Numbers & Place Value
+      { id: 1, type: "mcq", text: "10 + 5 is exactly 15. So 10 + 5 is...", answer: "Equal to 15", options: ["Equal to 15", "Less than 15", "Greater than 15"] },
+      { id: 2, type: "mcq", text: "8 is smaller than 10. So 8 is...", answer: "Less than 10", options: ["Greater than 10", "Less than 10", "Equal to 10"] },
+      { id: 3, type: "mcq", text: "20 is bigger than 15. So 20 is...", answer: "Greater than 15", options: ["Equal to 15", "Less than 15", "Greater than 15"] },
+      { id: 4, type: "fill", text: "The number 782 is made of three ___: 7, 8, and 2.", answer: "digits" },
+      { id: 5, type: "fill", text: "In the number 45, the 4 is worth 40 because of its ___ value.", answer: "place" },
+      { id: 6, type: "fill", text: "Writing a number normally, like 1,250, is called ___ form.", answer: "standard" },
+      { id: 7, type: "fill", text: "Writing 1,250 out as 1000 + 200 + 50 is ___ form.", answer: "expanded" },
+      { id: 8, type: "fill", text: "Writing a number using English letters, like 'fifty', is ___ form.", answer: "word" },
+      { id: 9, type: "fill", text: "Changing 38 to 40 to make it easier to work with is called ___.", answer: "rounding" },
+      { id: 10, type: "fill", text: "To make a smart guess about an answer without doing exact math is to ___.", answer: "estimate" },
+      { id: 11, type: "fill", text: "The exact dot at the very start or end of a number line segment is an ___.", answer: "endpoint" },
+      { id: 12, type: "fill", text: "The point exactly in the middle between two numbers is the ___ point.", answer: "halfway" },
+      { id: 13, type: "visual_fill", visual: "number_line", text: "This straight line with equal marks and numbers is a number ___.", answer: "line" },
+      { id: 14, type: "fill", text: "To look at two numbers to figure out which is larger is to ___ them.", answer: "compare" },
+      { id: 15, type: "fill", text: "A number that can be divided evenly by more than just 1 and itself (like 8) is a ___ number.", answer: "composite" },
+      { id: 16, type: "fill", text: "A number that can only be divided evenly by 1 and itself (like 7) is a ___ number.", answer: "prime" },
+      { id: 17, type: "fill", text: "Numbers ending in 0, 2, 4, 6, or 8 that can be split into two equal teams are ___ numbers.", answer: "even" },
+      { id: 18, type: "fill", text: "Numbers ending in 1, 3, 5, 7, or 9 that have one left over are ___ numbers.", answer: "odd" },
+      { id: 19, type: "fill", text: "All positive and negative whole numbers, including zero, are called ___.", answer: "integers" },
+      { id: 20, type: "fill", text: "Numbers below zero, written with a minus sign like -3, are ___ numbers.", answer: "negative" },
+
+      // Operations & Algebraic Thinking
+      { id: 21, type: "mcq", text: "In 5 + 4 = 9, the numbers 5 and 4 are added together. They are called...", answer: "Addends", options: ["Factors", "Addends", "Quotients"] },
+      { id: 22, type: "fill", text: "The final answer to an addition problem is the ___.", answer: "sum" },
+      { id: 23, type: "fill", text: "The final answer to a subtraction problem is the ___.", answer: "difference" },
+      { id: 24, type: "fill", text: "To add equal groups together quickly, you can ___ instead.", answer: "multiply" },
+      { id: 25, type: "fill", text: "The math operation of finding the total of equal groups is ___.", answer: "multiplication" },
+      { id: 26, type: "fill", text: "The final answer to a multiplication problem is the ___.", answer: "product" },
+      { id: 27, type: "mcq", text: "In 3 × 4 = 12, the numbers 3 and 4 are multiplied together. They are called...", answer: "Factors", options: ["Factors", "Addends", "Dividends"] },
+      { id: 28, type: "fill", text: "When you count by 5s (5, 10, 15), each number is a ___ of 5.", answer: "multiple" },
+      { id: 29, type: "fill", text: "To share 12 cookies equally into 3 bags, you must ___.", answer: "divide" },
+      { id: 30, type: "fill", text: "The math operation of separating things into equal groups is ___.", answer: "division" },
+      { id: 31, type: "mcq", text: "In 15 ÷ 3 = 5, the number 3 (how many groups you make) is the...", answer: "Divisor", options: ["Divisor", "Dividend", "Quotient"] },
+      { id: 32, type: "mcq", text: "In 15 ÷ 3 = 5, the number 15 (the total you start with) is the...", answer: "Dividend", options: ["Divisor", "Dividend", "Quotient"] },
+      { id: 33, type: "fill", text: "The final answer to a division problem is the ___.", answer: "quotient" },
+      { id: 34, type: "fill", text: "The amount left over that cannot be divided evenly is the ___.", answer: "remainder" },
+      { id: 35, type: "fill", text: "Since 10 can be split perfectly by 2 with no remainder, 10 is ___ by 2.", answer: "divisible" },
+      { id: 36, type: "mcq", text: "A math sentence that has an equal sign (=), like 4 + 4 = 8, is an...", answer: "Equation", options: ["Equation", "Expression", "Algorithm"] },
+      { id: 37, type: "mcq", text: "A math phrase with no equal sign, like 4 + 4, is an...", answer: "Expression", options: ["Equation", "Expression", "Algorithm"] },
+      { id: 38, type: "fill", text: "A mathematical rule written with symbols, like Area = L x W, is a ___.", answer: "formula" },
+      { id: 39, type: "fill", text: "A set of step-by-step rules to solve a math problem is an ___.", answer: "algorithm" },
+      { id: 40, type: "visual_mcq", visual: "long_division", text: "Writing out the steps to divide a big number using this bracket symbol is called...", answer: "Long division", options: ["Long division", "Partial product", "Simplifying"] },
+      { id: 41, type: "fill", text: "Multiplying tens and ones separately to get pieces of the answer, then adding them up, uses ___ products.", answer: "partial" },
+      { id: 42, type: "fill", text: "An equation written with numbers and symbols instead of words is a number ___.", answer: "sentence" },
+      { id: 43, type: "mcq", text: "Putting 10 ones together to make 1 ten is called...", answer: "Bundling", options: ["Bundling", "Unbundling", "Decomposing"] },
+      { id: 44, type: "mcq", text: "Taking 1 ten apart to make 10 ones is called...", answer: "Unbundling", options: ["Bundling", "Unbundling", "Composing"] },
+      { id: 45, type: "mcq", text: "When we put parts together we are 'making' a ten. When we take a ten apart, we are ___ a ten.", answer: "Breaking", options: ["Breaking", "Making", "Trading"] },
+      { id: 46, type: "mcq", text: "Calling 10 ones '1 ten' is an example of ___ the number.", answer: "Renaming", options: ["Renaming", "Changing", "Distributing"] },
+      { id: 47, type: "mcq", text: "In math, when we trade 10 pennies for 1 dime, we are ___ coins.", answer: "Changing", options: ["Renaming", "Changing", "Decomposing"] },
+      { id: 48, type: "mcq", text: "Giving 10 ones to get 1 ten is ___ units.", answer: "Exchanging", options: ["Exchanging", "Breaking", "Grouping"] },
+      { id: 49, type: "fill", text: "When adding 18 + 5, we carry a ten to the next column. This is called ___.", answer: "regrouping" },
+      { id: 50, type: "mcq", text: "Swapping 10 tens for 1 hundred in place value is called...", answer: "Trading", options: ["Trading", "Grouping", "Unbundling"] },
+      { id: 51, type: "mcq", text: "Putting items into sets of the same size is called...", answer: "Grouping", options: ["Trading", "Grouping", "Renaming"] },
+      { id: 52, type: "mcq", text: "To put numbers together to build a bigger number is to...", answer: "Compose", options: ["Compose", "Decompose", "Distribute"] },
+      { id: 53, type: "mcq", text: "To break a number apart into smaller pieces is to...", answer: "Decompose", options: ["Compose", "Decompose", "Group"] },
+      { id: 54, type: "fill", text: "To pass out an equal share to every person in the group is to ___.", answer: "distribute" },
+      { id: 55, type: "mcq", text: "Changing how numbers are grouped with parentheses, like (2+3)+4 = 2+(3+4), shows the...", answer: "Associative property", options: ["Associative property", "Distributive property", "Commutative property"] },
+      { id: 56, type: "mcq", text: "Multiplying a sum by spreading a number across it, like 3x(4+5) = (3x4)+(3x5), shows the...", answer: "Distributive property", options: ["Associative property", "Distributive property", "Commutative property"] },
+      { id: 57, type: "fill", text: "Making a math problem easier to solve using a mental trick is a ___ strategy.", answer: "simplifying" },
+      { id: 58, type: "fill", text: "If you have $10 and I have $30, I have three ___ as much money as you.", answer: "times" },
+      { id: 59, type: "mcq", text: "Comparing '3 times as many as 4' is contrasting addition with multiplication. This phrase is...", answer: "Times as many as", options: ["Times as many as", "More than", "Equal to"] },
+      { id: 60, type: "mcq", text: "Changing the order of numbers, like 4x5 = 5x4, shows the...", answer: "Commutative property", options: ["Associative property", "Distributive property", "Commutative property"] },
+      { id: 61, type: "fill", text: "The rule that tells us to multiply before we add is the ___ of operations.", answer: "order" },
+
+      // Fractions & Decimals
+      { id: 62, type: "visual_fill", visual: "fraction_pie", text: "This drawing shows a part of a whole. It represents a ___.", answer: "fraction" },
+      { id: 63, type: "fill", text: "In 3/4, the number 3 on top (the parts we have) is the ___.", answer: "numerator" },
+      { id: 64, type: "fill", text: "In 3/4, the number 4 on the bottom (the total equal parts) is the ___.", answer: "denominator" },
+      { id: 65, type: "fill", text: "To add 1/4 and 2/4, they must share the same bottom number, called a ___ denominator.", answer: "common" },
+      { id: 66, type: "fill", text: "Fractions that look different but have the exact same size, like 1/2 and 2/4, are ___ fractions.", answer: "equivalent" },
+      { id: 67, type: "fill", text: "A fraction with a 1 on top, representing a single piece like 1/3, is a ___ fraction.", answer: "unit" },
+      { id: 68, type: "fill", text: "A fraction with a number bigger than 1 on top, like 3/4, is a ___-unit fraction.", answer: "non" },
+      { id: 69, type: "mcq", text: "The size of the pieces in a fraction, like halves or thirds, is called the...", answer: "Fractional unit", options: ["Fractional unit", "Whole", "Mixed number"] },
+      { id: 70, type: "mcq", text: "A fraction like 5/4, where the top is bigger than the bottom, is a...", answer: "Fraction greater than 1", options: ["Fraction greater than 1", "Unit fraction", "Decimal fraction"] },
+      { id: 71, type: "fill", text: "A whole number and a fraction put together, like 2 1/2, is a ___ number.", answer: "mixed" },
+      { id: 72, type: "fill", text: "When you have all the parts, like 4/4 of a pizza, you have one complete ___.", answer: "whole" },
+      { id: 73, type: "fill", text: "Common fractions like 1/2 or 1 that help us estimate other numbers are ___ fractions.", answer: "benchmark" },
+      { id: 74, type: "fill", text: "A number that uses a dot to show parts of a whole, like 3.14, is a ___ number.", answer: "decimal" },
+      { id: 75, type: "mcq", text: "A fraction with a denominator of 10 or 100, written as 3/10 or 0.3, is a...", answer: "Decimal fraction", options: ["Decimal fraction", "Unit fraction", "Equivalent fraction"] },
+      { id: 76, type: "fill", text: "The tiny dot separating whole numbers from parts in 4.5 is the decimal ___.", answer: "point" },
+      { id: 77, type: "fill", text: "Writing 4.56 as 4 + 0.5 + 0.06 is decimal ___ form.", answer: "expanded" },
+      { id: 78, type: "mcq", text: "Writing 4.56 as 4 + 5/10 + 6/100 is called...", answer: "Fraction expanded form", options: ["Fraction expanded form", "Decimal expanded form", "Standard form"] },
+      { id: 79, type: "fill", text: "The very first place value to the right of the decimal point is the ___ place.", answer: "tenth" },
+      { id: 80, type: "fill", text: "The second place value to the right of the decimal point is the ___ place.", answer: "hundredth" },
+      { id: 81, type: "fill", text: "The third place value to the right of the decimal point is the ___ place.", answer: "thousandth" },
+      { id: 82, type: "mcq", text: "The space between the number 0 and 1 on a number line is called a...", answer: "Unit interval", options: ["Unit interval", "Fractional unit", "Endpoint"] },
+
+      // Measurement & Data (First Part)
+      { id: 83, type: "fill", text: "Finding the exact size, length, or amount of something is called ___.", answer: "measurement" },
+      { id: 84, type: "fill", text: "How long an object is from one end to the other is its ___.", answer: "length" },
+      { id: 85, type: "fill", text: "How far it is from your house to the school is the ___.", answer: "distance" },
+      { id: 86, type: "fill", text: "The amount of matter in an object, usually weighed in grams, is its ___.", answer: "mass" },
+      { id: 87, type: "fill", text: "How heavy an object feels, measured in pounds or kilograms, is its ___.", answer: "weight" },
+      { id: 88, type: "fill", text: "How much liquid a cup or bucket can hold inside is its ___.", answer: "capacity" },
+      { id: 89, type: "fill", text: "To change a measurement from 1 meter to 100 centimeters is to ___ the units.", answer: "convert" },
+      { id: 90, type: "fill", text: "A measurement that uses two different labels, like '3 pounds 4 ounces', uses ___ units.", answer: "mixed" },
+      { id: 91, type: "mcq", text: "The science measurement system that uses meters, liters, and grams is the...", answer: "Metric system", options: ["Metric system", "Customary system", "Standard form"] },
+      { id: 92, type: "mcq", text: "The measurement system used in the USA that uses inches, gallons, and pounds is the...", answer: "Customary system", options: ["Metric system", "Customary system", "Unit interval"] },
+      { id: 93, type: "fill", text: "A metric unit used for long distances, equal to 1,000 meters, is a ___.", answer: "kilometer" },
+      { id: 94, type: "fill", text: "The basic metric unit of length, a bit longer than a yard, is a ___.", answer: "meter" },
+      { id: 95, type: "fill", text: "A small metric unit of length; there are 100 of these in one meter. It is a ___.", answer: "centimeter" },
+      { id: 96, type: "fill", text: "A very tiny metric length; 10 of these fit into one centimeter. It is a ___.", answer: "millimeter" },
+      { id: 97, type: "fill", text: "A metric unit for mass, equal to 1,000 grams, is a ___.", answer: "kilogram" },
+      { id: 98, type: "fill", text: "A small metric unit of mass, about the weight of a paperclip, is a ___.", answer: "gram" },
+      { id: 99, type: "fill", text: "A metric unit of capacity for liquids, like a large bottle of water, is a ___.", answer: "liter" },
+      { id: 100, type: "fill", text: "A tiny metric unit of liquid capacity, like drops of medicine, is a ___.", answer: "milliliter" },
+      { id: 101, type: "fill", text: "A customary unit of length; about the length of your thumb. It is an ___.", answer: "inch" },
+      { id: 102, type: "fill", text: "A customary unit of length equal to 12 inches is a ___.", answer: "foot" },
+      { id: 103, type: "fill", text: "A customary unit of length equal to 3 feet is a ___.", answer: "yard" },
+      { id: 104, type: "fill", text: "A customary unit for long distances, equal to 5,280 feet, is a ___.", answer: "mile" },
+      { id: 105, type: "fill", text: "A small customary unit of weight; 16 of these make a pound. It is an ___.", answer: "ounce" },
+      { id: 106, type: "fill", text: "A customary unit of weight; about the weight of a loaf of bread. It is a ___.", answer: "pound" },
+      { id: 107, type: "fill", text: "A customary unit of liquid capacity; 8 fluid ounces is one ___.", answer: "cup" },
+      { id: 108, type: "fill", text: "A customary unit of liquid capacity; 2 cups make one ___.", answer: "pint" },
+      { id: 109, type: "fill", text: "A customary unit of liquid capacity; 2 pints make one ___.", answer: "quart" },
+      { id: 110, type: "fill", text: "A large customary unit of liquid capacity; 4 quarts make one ___.", answer: "gallon" },
+      { id: 111, type: "fill", text: "A unit of time equal to 60 minutes is an ___.", answer: "hour" },
+      { id: 112, type: "fill", text: "A unit of time equal to 60 seconds is a ___.", answer: "minute" },
+      { id: 113, type: "fill", text: "A very fast unit of time; 60 of these make a minute. It is a ___.", answer: "second" },
+      { id: 114, type: "fill", text: "The amount of time that passes between two events is a time ___.", answer: "interval" },
+      { id: 115, type: "visual_mcq", visual: "table_graphic", text: "Data organized neatly in horizontal rows and vertical columns is a...", answer: "Table", options: ["Table", "Line plot", "Graph"] },
+      { id: 116, type: "visual_mcq", visual: "line_plot", text: "A graph using X's stacked above a number line to show data is a...", answer: "Line plot", options: ["Line plot", "Table", "Pie chart"] }
+    ];
+
+    // Shuffle Helper
+    const shuffle = (array) => {
+      let arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
+
+    function App() {
+      // Core States
+      const [quizList, setQuizList] = useState([]);
+      const [mistakesQueue, setMistakesQueue] = useState([]);
+      const [currentIndex, setCurrentIndex] = useState(0);
+      const [round, setRound] = useState(1);
+      const [isDone, setIsDone] = useState(false);
+      const topRef = useRef(null);
+
+      // Current Batch States (5 questions per page)
+      const BATCH_SIZE = 5;
+      const [currentBatch, setCurrentBatch] = useState([]);
+      const [currentWordBank, setCurrentWordBank] = useState([]);
+      
+      // User Interaction
+      const [answers, setAnswers] = useState({});
+      const [hasChecked, setHasChecked] = useState(false);
+
+      // 1. Initialize Game
+      useEffect(() => {
+        setQuizList(shuffle(rawQuizData));
+      }, []);
+
+      // 2. Load Current Batch
+      useEffect(() => {
+        if (quizList.length === 0) return;
+        
+        const batch = quizList.slice(currentIndex, currentIndex + BATCH_SIZE);
+        setCurrentBatch(batch);
+        
+        // Generate Word Bank only from "fill" and "visual_fill" questions
+        const fillQuestions = batch.filter(q => q.type.includes('fill'));
+        const words = fillQuestions.map(q => q.answer);
+        const uniqueWords = [...new Set(words)].sort();
+        setCurrentWordBank(uniqueWords);
+        
+        setAnswers({});
+        setHasChecked(false);
+      }, [quizList, currentIndex]);
+
+      const handleInput = (id, value) => {
+        if (hasChecked) return;
+        setAnswers(prev => ({ ...prev, [id]: value }));
+      };
+
+      const handleCheck = () => {
+        let currentMistakes = [];
+        
+        currentBatch.forEach(q => {
+          const userAnswer = (answers[q.id] || "").trim().toLowerCase();
+          const correctAnswer = q.answer.trim().toLowerCase();
+          
+          if (userAnswer !== correctAnswer) {
+            currentMistakes.push(q);
+          }
+        });
+
+        setMistakesQueue(prev => {
+          const newQueue = [...prev];
+          currentMistakes.forEach(mistake => {
+            if (!newQueue.find(w => w.id === mistake.id)) newQueue.push(mistake);
+          });
+          return newQueue;
+        });
+
+        setHasChecked(true);
+        if(topRef.current) topRef.current.scrollIntoView({ behavior: 'smooth' });
+      };
+
+      const handleNext = () => {
+        const nextIndex = currentIndex + BATCH_SIZE;
+        
+        if (nextIndex < quizList.length) {
+          setCurrentIndex(nextIndex);
+          window.scrollTo(0, 0);
+        } else {
+          if (mistakesQueue.length > 0) {
+            setQuizList(shuffle([...mistakesQueue]));
+            setMistakesQueue([]);
+            setCurrentIndex(0);
+            setRound(prev => prev + 1);
+            window.scrollTo(0, 0);
+          } else {
+            setIsDone(true);
+          }
+        }
+      };
+
+      const handleRestart = () => {
+        setQuizList(shuffle(rawQuizData));
+        setMistakesQueue([]);
+        setCurrentIndex(0);
+        setIsDone(false);
+        setRound(1);
+      };
+
+      if (quizList.length === 0) return <div className="p-8 text-center font-bold text-xl">Building Quiz Environment...</div>;
+
+      if (isDone) {
+        return (
+          <div className="flex flex-col items-center justify-center flex-grow bg-blue-50 p-6">
+            <div className="text-8xl mb-8 animate-bounce">🏆</div>
+            <h1 className="text-5xl sm:text-6xl font-extrabold text-blue-900 mb-6 text-center drop-shadow-sm">Math Master!</h1>
+            <p className="text-2xl text-blue-700 mb-10 font-bold text-center">You successfully conquered all Number, Operation, and Measurement challenges.</p>
+            <button 
+              onClick={handleRestart}
+              className="px-10 py-5 bg-blue-600 text-white rounded-2xl shadow-xl hover:bg-blue-700 transition font-black text-2xl"
+            >
+              Play Again!
+            </button>
+          </div>
+        );
+      }
+
+      const totalBatches = Math.ceil(quizList.length / BATCH_SIZE);
+      const currentBatchNum = Math.floor(currentIndex / BATCH_SIZE) + 1;
+
+      return (
+        <div className="max-w-4xl mx-auto p-4 sm:p-6 w-full" ref={topRef}>
+          
+          {/* Header & Progress */}
+          <div className="text-center mb-8 bg-white p-6 rounded-3xl shadow-md border-b-4 border-blue-500">
+            <h1 className="text-3xl sm:text-4xl font-black text-slate-800 mb-2">Numbers, Operations & Measurement</h1>
+            <p className="text-blue-600 font-bold text-lg">
+              {round > 1 
+                ? <span className="text-red-600 bg-red-100 px-4 py-1 rounded-full animate-pulse">Review Round {round} : Fix your mistakes!</span>
+                : "Analyze the mathematical sentences to find the correct vocabulary words."}
+            </p>
+            
+            <div className="mt-6 flex items-center justify-center gap-3 text-sm font-extrabold text-slate-400 uppercase tracking-widest bg-slate-50 py-2 rounded-xl">
+              <span className="text-blue-500">Page {currentBatchNum} of {totalBatches}</span>
+              <span>•</span>
+              <span>Questions {currentIndex + 1} - {Math.min(currentIndex + BATCH_SIZE, quizList.length)}</span>
+              <span>•</span>
+              <span className="text-amber-500">Total {quizList.length}</span>
+            </div>
+            
+            <div className="w-full bg-slate-200 h-3 mt-4 rounded-full overflow-hidden shadow-inner">
+              <div 
+                className={`h-full transition-all duration-500 ease-out ${round > 1 ? 'bg-red-500' : 'bg-blue-500'}`}
+                style={{ width: `${((currentBatchNum) / totalBatches) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+
+          {/* Dynamic Word Bank */}
+          {currentWordBank.length > 0 && (
+            <div className="bg-amber-50 rounded-3xl shadow-md border-2 border-amber-200 p-6 mb-10 text-center relative pt-8">
+              <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-amber-500 text-white px-8 py-2 rounded-full font-black text-sm uppercase tracking-widest shadow-md">
+                Spelling Helper Bank
+              </div>
+              <div className="flex flex-wrap justify-center gap-3">
+                {currentWordBank.map((word, idx) => {
+                  const isUsed = Object.values(answers).some(val => val.trim().toLowerCase() === word.toLowerCase());
+                  return (
+                    <span 
+                      key={idx} 
+                      className={`px-5 py-2.5 font-bold text-lg rounded-2xl border-2 transition-all ${isUsed ? 'bg-white text-slate-300 border-slate-200 shadow-none' : 'bg-white text-amber-800 border-amber-300 shadow-sm hover:-translate-y-1'}`}
+                    >
+                      {word}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Question List */}
+          <div className="space-y-8 mb-12">
+            {currentBatch.map((q, idx) => {
+              const userAnswer = (answers[q.id] || "").trim().toLowerCase();
+              const correctAnswer = q.answer.trim().toLowerCase();
+              const isCorrect = userAnswer === correctAnswer;
+              const globalQNum = currentIndex + idx + 1;
+
+              // Determine border colors based on state
+              let cardStyle = "bg-white border-2 border-slate-200";
+              if (hasChecked) {
+                cardStyle = isCorrect ? "bg-green-50 border-4 border-green-400" : "bg-red-50 border-4 border-red-400";
+              }
+
+              return (
+                <div key={q.id} className={`rounded-3xl p-6 sm:p-10 shadow-lg transition-all duration-300 ${cardStyle}`}>
+                  
+                  {/* Visual Aid Rendering */}
+                  {q.visual && <VisualAid type={q.visual} />}
+
+                  {/* Question Text */}
+                  <div className="text-xl sm:text-2xl leading-relaxed text-slate-800 font-bold text-center mt-4 mb-6">
+                    <span className="inline-block bg-slate-800 text-white w-10 h-10 rounded-full text-center leading-10 text-xl shadow-md mr-4 align-middle">
+                      {globalQNum}
+                    </span>
+                    
+                    {/* Render text with blanks if it's a fill question */}
+                    {q.type.includes('fill') ? (
+                      <span className="align-middle">
+                        {q.text.split('___')[0]}
+                        <input 
+                          type="text" 
+                          className={`blank-input ${hasChecked ? (isCorrect ? 'correct' : 'incorrect') : ''}`}
+                          value={answers[q.id] || ""}
+                          onChange={(e) => handleInput(q.id, e.target.value)}
+                          disabled={hasChecked}
+                          spellCheck="false"
+                          autoComplete="off"
+                          placeholder="type word"
+                        />
+                        {q.text.split('___')[1]}
+                      </span>
+                    ) : (
+                      <span className="align-middle" dangerouslySetInnerHTML={{ __html: q.text }} />
+                    )}
+                  </div>
+
+                  {/* MCQ Options Rendering */}
+                  {q.type.includes('mcq') && (
+                    <div className="flex flex-col gap-4 max-w-2xl mx-auto">
+                      {q.options.map((opt, oIdx) => {
+                        const isSelected = answers[q.id] === opt;
+                        const isOptCorrect = opt.trim().toLowerCase() === correctAnswer;
+                        
+                        let btnStyle = "bg-white border-2 border-slate-300 text-slate-700 hover:border-blue-500 hover:bg-blue-50";
+                        
+                        if (hasChecked) {
+                          if (isOptCorrect) {
+                            btnStyle = "bg-green-500 border-green-600 text-white shadow-md font-black scale-[1.02]";
+                          } else if (isSelected && !isOptCorrect) {
+                            btnStyle = "bg-red-100 border-red-300 text-red-700 line-through opacity-60";
+                          } else {
+                            btnStyle = "bg-slate-50 border-slate-200 text-slate-400 opacity-40";
+                          }
+                        } else if (isSelected) {
+                          btnStyle = "bg-blue-600 border-blue-700 text-white font-bold shadow-md scale-[1.02]";
+                        }
+
+                        return (
+                          <button
+                            key={oIdx}
+                            disabled={hasChecked}
+                            onClick={() => handleInput(q.id, opt)}
+                            className={`text-center px-6 py-5 rounded-2xl text-xl sm:text-2xl transition-all duration-200 ${btnStyle}`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                      {/* MCQ Feedback if left blank */}
+                      {hasChecked && !isCorrect && !answers[q.id] && (
+                        <div className="mt-4 text-red-700 font-bold bg-white px-6 py-4 rounded-2xl shadow-sm border-2 border-red-200 text-center text-xl">
+                          ✗ You didn't select an answer!
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Fill-in Feedback */}
+                  {q.type.includes('fill') && hasChecked && !isCorrect && (
+                    <div className="mt-6 text-red-700 font-bold bg-white px-6 py-4 rounded-2xl shadow-sm border-2 border-red-200 text-center text-xl">
+                      ✗ The correct word is: <span className="text-white ml-2 px-4 py-1.5 bg-red-600 rounded-xl shadow-inner inline-block uppercase tracking-wider">{q.answer}</span>
+                    </div>
+                  )}
+
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex justify-center mb-24">
+            {!hasChecked ? (
+              <button 
+                onClick={handleCheck}
+                className="px-14 py-6 bg-slate-800 text-white rounded-full shadow-2xl hover:bg-slate-900 transition font-black text-2xl tracking-wide active:scale-95"
+              >
+                Submit Answers
+              </button>
+            ) : (
+              <button 
+                onClick={handleNext}
+                className="px-14 py-6 bg-blue-600 text-white rounded-full shadow-2xl hover:bg-blue-700 transition font-black text-2xl flex items-center justify-center gap-4 tracking-wide animate-bounce"
+              >
+                Next Challenges ➔
+              </button>
+            )}
+          </div>
+
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
